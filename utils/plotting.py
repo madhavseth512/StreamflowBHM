@@ -110,7 +110,9 @@ def plot_performance_bars(results_dict, metric="NSE", filename=None):
 
     if metric in ("NSE", "KGE"):
         ax.axhline(y=0, color="gray", linestyle="--", linewidth=0.5)
-        ax.set_ylim(bottom=min(min(bhm_vals), min(sacsma_vals), 0) - 0.1)
+        all_vals = [v for v in bhm_vals + sacsma_vals if np.isfinite(v)]
+        floor = min(all_vals + [0]) if all_vals else 0
+        ax.set_ylim(bottom=floor - 0.1)
 
     plt.tight_layout()
 
@@ -213,9 +215,9 @@ def plot_posterior_distributions(trace, var_names=None, filename=None):
     if var_names is None:
         var_names = ["mu_beta", "sigma_beta", "mu_alpha", "sigma_alpha"]
 
-    fig = plt.figure(figsize=(14, 8))
-    axes = az.plot_posterior(trace, var_names=var_names,
-                            figsize=(14, 8), textsize=10)
+    # ArviZ creates its own figure internally — do NOT create one beforehand
+    az.plot_posterior(trace, var_names=var_names, figsize=(14, 8), textsize=10)
+    fig = plt.gcf()  # grab the figure ArviZ just created
     plt.suptitle("Posterior distributions of hyperparameters", y=1.02)
     plt.tight_layout()
 
@@ -235,8 +237,9 @@ def plot_trace_diagnostics(trace, var_names=None, filename=None):
     if var_names is None:
         var_names = ["mu_beta", "sigma_beta"]
 
-    fig = plt.figure(figsize=(14, 10))
+    # ArviZ creates its own figure internally — do NOT create one beforehand
     az.plot_trace(trace, var_names=var_names, figsize=(14, 10))
+    fig = plt.gcf()  # grab the figure ArviZ just created
     plt.suptitle("MCMC trace plots — check that chains are mixing well", y=1.02)
     plt.tight_layout()
 
