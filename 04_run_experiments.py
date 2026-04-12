@@ -273,11 +273,14 @@ def experiment_c(trace, test_data_dict):
             mu = mu_alpha_post[s] + X_test @ mu_beta_post[s]
             avg_sigma = np.mean(sigma_obs_post[s])
             noise = rng.normal(0, avg_sigma, len(y_test))
-            nopool_preds[i] = np.exp(mu + noise) - LOG_EPSILON
+            log_pred = np.clip(mu + noise, -10, 10)  # Prevent exp overflow
+            nopool_preds[i] = np.exp(log_pred) - LOG_EPSILON
 
         nopool_preds = np.maximum(nopool_preds, 0)
         nopool_mean = np.mean(nopool_preds, axis=0)
-        nse_nopool = compute_nse(y_test, nopool_mean)
+        # Guard against any residual NaN/Inf before computing NSE
+        valid = np.isfinite(nopool_mean) & np.isfinite(y_test)
+        nse_nopool = compute_nse(y_test[valid], nopool_mean[valid]) if valid.sum() > 10 else np.nan
 
         # SAC-SMA
         nse_sacsma = np.nan
